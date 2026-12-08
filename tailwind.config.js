@@ -24,6 +24,8 @@ module.exports = {
         peach: '#FEF0E6',
         mint: '#EEF6E9',
         cloud: '#F6F6F4',
+        paper: '#FBF8F3',    // «папір» журнальних сторінок новин
+        night: '#06131D',    // темне холодне тло банера
         line: '#E4E4E0',
         dangerText: '#A63828',
         successText: '#2A7048'
@@ -31,7 +33,8 @@ module.exports = {
       fontFamily: {
         sans: ['Roboto', 'system-ui', 'sans-serif'],
         slab: ['"Roboto Slab"', 'Georgia', 'serif'],
-        script: ['"Marck Script"', 'cursive']
+        script: ['"Marck Script"', 'cursive'],
+        serif: ['Lora', 'Georgia', 'serif']   // журнальний стиль новин
       }
     }
   }

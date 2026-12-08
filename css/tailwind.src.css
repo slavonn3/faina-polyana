@@ -23,12 +23,13 @@
   .btn-red { @apply btn bg-berrydk text-white hover:bg-berrytx; }
   .btn-green { @apply btn bg-leafdk text-white hover:bg-forest; }
   .btn-out { @apply btn border-2 border-graphite text-graphite hover:bg-graphite hover:text-white; }
+  .btn-ghost { @apply btn border-2 border-white/80 text-white hover:bg-white hover:text-forest; }
   .dot { @apply inline-block w-3 h-3 rounded-full shrink-0; }
   .num-circle { @apply flex items-center justify-center w-14 h-14 rounded-full font-slab font-bold text-xl text-white shrink-0 ring-8; }
   .chip { @apply inline-flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2 font-bold transition-colors duration-200 hover:border-[#CFCFC6] hover:bg-cloud; }
   /* Картки: легке підняття тіні при наведенні (без «стрибків» — лише тінь і 2px зсуву) */
   .card-flat { @apply bg-white rounded-md shadow-[0_3px_12px_rgba(0,0,0,.07)]; }
-  .card { @apply card-flat transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(47,51,54,.12)] motion-reduce:hover:translate-y-0; }
+  .card { @apply card-flat; } /* рух і підсвічування додає .fx (js/effects.js) */
   .field { @apply block w-full rounded-md border border-[#948A7A] bg-white px-4 py-3 text-base text-graphite placeholder:text-muted transition-colors hover:border-graphite focus:border-leafdk; }
   .field[aria-invalid="true"] { @apply border-dangerText bg-[#FFF6F5]; }
   .field-label { @apply block mb-1.5 font-medium text-graphite; }
@@ -49,12 +50,94 @@
   /* Велика червона перша літера абзацу (разом із «лапкою» — так працює ::first-letter) */
   .dropcap::first-letter { @apply float-left font-slab font-bold text-berry mr-2 mt-1; font-size: 4.6rem; line-height: .8; }
   /* Плитки з кольоровою лінією зверху: при наведенні ледь сірий фон */
-  .tile { @apply rounded-b-md px-3 pb-3 -mx-3 transition-colors duration-200 hover:bg-cloud; }
+  .tile { @apply rounded-md px-3 pb-3 -mx-3; }
   /* Картка ягоди: смуга кольору ягоди (CSS-змінна --berry з data.json), іконка трохи збільшується */
   .berry-card { border-top: 4px solid var(--berry, #E4303C); }
-  .berry-card:hover { box-shadow: 0 10px 28px color-mix(in srgb, var(--berry, #E4303C) 22%, transparent); }
-  .berry-card:hover img { @apply scale-110; }
+    .berry-card:hover img { @apply scale-110; }
   .mode-card > span { @apply hover:border-[#B9C9AE]; }
-  details.card { @apply hover:translate-y-0; }
   .req::after { content: ' *'; @apply text-berrydk; }
+}
+
+/* ==========================================================================
+   Інтерактивність (js/effects.js, js/hero-berries.js)
+   ========================================================================== */
+@layer components {
+  /* Картки й плитки: підйом, легкий 3D-нахил за курсором і підсвічування кольором акценту (--fx) */
+  .fx {
+    position: relative;
+    isolation: isolate;
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ty, 0px));
+    transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s ease, background-color .35s ease;
+  }
+  .fx::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    opacity: 0; transition: opacity .35s ease;
+    background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 30%), color-mix(in srgb, var(--fx, #78B454) 16%, transparent), transparent 72%);
+  }
+  .fx:hover { --ty: -6px; box-shadow: 0 18px 40px color-mix(in srgb, var(--fx, #78B454) 24%, transparent), 0 0 0 1px color-mix(in srgb, var(--fx, #78B454) 40%, transparent); }
+  .fx:hover::before { opacity: 1; }
+  .fx .dot, .fx .num-circle { transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s ease; }
+  .fx:hover .dot { transform: scale(1.6); box-shadow: 0 0 0 5px color-mix(in srgb, var(--fx, #78B454) 22%, transparent); }
+  .fx:hover .num-circle { transform: scale(1.08) rotate(-6deg); }
+  .fx img { transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+  .fx:hover img { transform: scale(1.06); }
+  /* Пункти без власного фону (переваги): при наведенні стають білою карткою */
+  .fx-soft { @apply rounded-md p-5 -m-5; }
+  .fx-soft:hover { @apply bg-white; }
+  .tile.fx:hover { @apply bg-white; }
+  /* Фото в блоках «фото + текст»: плавне збільшення при наведенні */
+  .zoom-wrap { @apply overflow-hidden; }
+  .zoom-wrap img { transition: transform .9s cubic-bezier(.2, .8, .2, 1); }
+  .zoom-wrap:hover img { transform: scale(1.05); }
+  /* Кнопки: підйом і тінь */
+  .btn { @apply hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 motion-reduce:hover:translate-y-0; transition-property: color, background-color, border-color, transform, box-shadow; transition-duration: .2s; }
+  .chip { @apply hover:-translate-y-0.5 motion-reduce:hover:translate-y-0; transition-property: color, background-color, border-color, transform; }
+
+  /* Динамічний набір тексту: набране + курсор + ще не набране (прозоре, але займає місце) */
+  .tw-rest { color: transparent; }
+  /* inline (не inline-block), щоб курсор не створював місця для переносу посеред слова */
+  .tw-caret { border-right: 2px solid currentColor; margin-right: -2px; animation: tw-blink .8s steps(1) infinite; }
+  @keyframes tw-blink { 50% { opacity: 0; } }
+  .tw-wait .tw-caret { visibility: hidden; }
+
+  /* Банер: шар фото для паралаксу, canvas з ягодами, підказка */
+  .hero-photo { transform: scale(1.08); transition: transform .9s cubic-bezier(.2, .8, .2, 1); will-change: transform; animation: hero-in 1.6s cubic-bezier(.2, .8, .2, 1) backwards; }
+  @keyframes hero-in { from { opacity: 0; transform: scale(1.16); } }
+  .hero-depth { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1s ease; pointer-events: none; }
+  .depth-on .hero-depth { opacity: 1; }
+  .depth-on .hero-photo { opacity: 0; transition: opacity 1s ease; }
+  .hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  @media (hover: none) { .hero-hint { display: none; } }
+
+  /* Новини */
+  .news-in { animation: news-in .45s cubic-bezier(.2, .8, .2, 1) both; }
+  @keyframes news-in { from { opacity: 0; transform: translateY(14px); } }
+  .filter-btn { @apply rounded-full border border-line bg-white px-5 py-2.5 font-bold text-graphite transition hover:-translate-y-0.5 hover:border-leaf; }
+  .filter-btn[aria-pressed="true"] { @apply border-leafdk bg-leafdk text-white; }
+  .prose-news p { @apply txt; }
+  .prose-news blockquote { @apply my-8 border-l-4 border-berry bg-blush/60 rounded-r-md px-6 py-5 font-slab italic text-xl text-graphite; }
+}
+
+/* ==========================================================================
+   Новини в журнальному стилі (news.html, news-*.html)
+   ========================================================================== */
+@layer components {
+  .mag-tab { @apply relative py-1 text-sm font-bold uppercase tracking-[.16em] text-muted transition-colors hover:text-graphite; }
+  .mag-tab[aria-pressed="true"] { @apply text-graphite after:absolute after:-bottom-[13px] after:left-0 after:right-0 after:h-[3px] after:bg-berry; }
+  /* Текст матеріалу: шрифт із засічками, кегль 19–20 px, ~65 знаків у рядку — як у журналі */
+  .mag-body p { @apply font-serif text-[19px] md:text-[20px] leading-[1.8] text-[#2B2F31] mb-6; }
+  .mag-dropcap::first-letter { @apply float-left font-serif font-bold text-berrydk mr-3 mt-1; font-size: 4.4em; line-height: .78; }
+  .mag-quote { @apply my-12 text-center; }
+  .mag-quote blockquote { @apply relative font-serif italic text-2xl md:text-3xl leading-snug text-graphite px-4; }
+  .mag-quote blockquote::before { content: '“'; @apply block font-serif text-7xl leading-none text-berry mb-2 not-italic; }
+  .mag-quote::after { content: ''; @apply block mx-auto mt-6 w-16 h-[3px] bg-berry; }
+  /* Смужка прогресу читання */
+  .read-progress { @apply fixed left-0 top-0 z-[60] h-1 w-full origin-left bg-berry; transform: scaleX(var(--p, 0)); }
+}
+
+/* Хедер на сторінках з банером: прихований, доки банер на екрані; виїжджає згори після прокручування */
+@layer components {
+  .hero-page #topBar { display: none; }
+  .hero-page #siteHeader { position: fixed; left: 0; right: 0; top: 0; transform: translateY(-110%); transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+  .hero-page #siteHeader.is-shown, .hero-page #siteHeader:focus-within { transform: none; }
 }
